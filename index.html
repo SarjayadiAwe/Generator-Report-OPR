@@ -4,18 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Generator OPR</title>
-  <script src="https://unpkg.com/localbase/dist/localbase.js"></script>
   <style>
     :root {
       --primary: #1565C0;
       --primary-light: #1976D2;
       --bg: #F0F2F5;
-      --card: #FFFFFF;
       --text: #1A1A2E;
       --text-light: #6B7280;
       --border: #E5E7EB;
       --danger: #DC2626;
-      --success: #16A34A;
       --tab-h: 56px;
       --hdr-h: 56px;
       --bar-h: 72px;
@@ -25,16 +22,20 @@
 
     /* HEADER */
     .hdr { position: fixed; top: 0; left: 0; right: 0; height: var(--hdr-h); background: var(--primary); color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-    .hdr-title { font-size: 17px; font-weight: 700; }
+    .hdr-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .hdr-date { font-size: 12px; opacity: .8; margin-top: 2px; }
-    .hdr-btn { background: rgba(255,255,255,.15); border: none; color: white; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .hdr-btn { background: rgba(255,255,255,.18); border: none; color: white; padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; font-family: inherit; }
 
-    /* TAB BAR */
-    .tabs { position: fixed; top: var(--hdr-h); left: 0; right: 0; height: var(--tab-h); background: white; display: flex; overflow-x: auto; scrollbar-width: none; z-index: 99; box-shadow: 0 1px 4px rgba(0,0,0,.1); border-bottom: 2px solid var(--border); }
+    /* SAVE DOT */
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.3); display: inline-block; transition: background .4s; flex-shrink: 0; }
+    .dot.ok { background: #4ADE80; }
+
+    /* TABS */
+    .tabs { position: fixed; top: var(--hdr-h); left: 0; right: 0; height: var(--tab-h); background: white; display: flex; overflow-x: auto; scrollbar-width: none; z-index: 99; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
     .tabs::-webkit-scrollbar { display: none; }
-    .tab { flex: 0 0 auto; min-width: 72px; padding: 6px 10px; border: none; background: none; font-size: 11px; color: var(--text-light); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; border-bottom: 3px solid transparent; font-weight: 500; font-family: inherit; }
+    .tab { flex: 0 0 auto; min-width: 72px; padding: 6px 10px; border: none; border-bottom: 3px solid transparent; background: none; font-size: 11px; font-weight: 600; color: var(--text-light); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit; transition: color .15s; }
     .tab.on { color: var(--primary); border-bottom-color: var(--primary); }
-    .tab i { font-size: 18px; font-style: normal; }
+    .tab i { font-size: 17px; font-style: normal; }
 
     /* CONTENT */
     .content { position: fixed; top: calc(var(--hdr-h) + var(--tab-h)); left: 0; right: 0; bottom: var(--bar-h); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; }
@@ -43,56 +44,62 @@
 
     /* CARDS */
     .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-    .card-title { font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+    .card-title { font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 14px; }
 
     /* INPUTS */
     input[type=text], input[type=number], input[type=date], input[type=month], textarea, select {
       width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px;
-      font-size: 15px; color: var(--text); background: #FAFAFA; -webkit-appearance: none; appearance: none;
-      transition: border-color .2s; font-family: inherit;
+      font-size: 15px; color: var(--text); background: #FAFAFA;
+      -webkit-appearance: none; appearance: none;
+      transition: border-color .2s, background .2s; font-family: inherit;
     }
     input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary-light); background: white; }
-    textarea { resize: vertical; }
+    input[readonly] { background: #F0F2F5; color: var(--text-light); cursor: default; }
+    textarea { resize: vertical; line-height: 1.5; }
 
-    /* DATE SECTION */
-    .date-card { background: linear-gradient(135deg, #1565C0, #1976D2); border-radius: 12px; padding: 16px; margin-bottom: 12px; color: white; }
-    .date-card label { color: rgba(255,255,255,.8); display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    .date-card input { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.3); color: white; font-size: 15px; font-weight: 600; }
-    .date-card input:focus { background: rgba(255,255,255,.25); border-color: white; }
-    .date-big { font-size: 22px; font-weight: 700; margin-top: 10px; letter-spacing: .5px; }
+    /* DATE CARD */
+    .date-card { background: linear-gradient(135deg, #1565C0, #1976D2); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .date-card label { color: rgba(255,255,255,.85); display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .date-card input[type=date] { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); color: white; font-size: 15px; font-weight: 600; }
+    .date-card input[type=date]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .8; }
+    .date-card input[type=date]:focus { background: rgba(255,255,255,.28); border-color: white; }
+    .date-big { font-size: 22px; font-weight: 700; color: white; margin-top: 10px; letter-spacing: .5px; }
 
     /* TOTAL BOX */
-    .total-box { background: linear-gradient(135deg, #0D47A1, #1565C0); border-radius: 12px; padding: 16px; margin-bottom: 12px; color: white; }
-    .total-box label { color: rgba(255,255,255,.8); display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-    .total-box input { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.3); color: white; font-size: 32px; font-weight: 700; text-align: center; border-radius: 10px; }
-    .total-box input:focus { background: rgba(255,255,255,.3); border-color: white; }
-    .total-box input::placeholder { color: rgba(255,255,255,.4); }
+    .total-box { background: linear-gradient(135deg, #0D47A1, #1565C0); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .total-box label { color: rgba(255,255,255,.85); display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .total-num { font-size: 48px; font-weight: 800; color: white; text-align: center; line-height: 1; padding: 8px 0 4px; }
+    .total-hint { font-size: 11px; color: rgba(255,255,255,.55); text-align: center; margin-top: 4px; }
 
     /* AREA GRID */
     .area-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .area-box { background: #F8F9FF; border-radius: 10px; padding: 10px 12px; border: 1.5px solid var(--border); }
-    .area-box label { font-size: 11px; color: var(--text-light); font-weight: 600; display: block; margin-bottom: 4px; }
-    .area-box input { padding: 8px 10px; font-size: 18px; font-weight: 700; text-align: center; border-radius: 8px; }
+    .area-box label { font-size: 11px; color: var(--text-light); font-weight: 600; display: block; margin-bottom: 6px; }
+    .area-box input { padding: 10px; font-size: 20px; font-weight: 700; text-align: center; border-radius: 8px; }
 
     /* LIST ITEMS */
     .list-item { background: #F8F9FF; border-radius: 10px; padding: 12px; margin-bottom: 8px; border: 1.5px solid var(--border); }
-    .list-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .num { background: var(--primary); color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .del-btn { margin-left: auto; background: #FEE2E2; border: none; color: var(--danger); width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; flex-shrink: 0; }
-    .row2 { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
-    .add-btn { width: 100%; padding: 13px; background: #EEF2FF; border: 2px dashed var(--primary-light); border-radius: 10px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-family: inherit; }
-    .empty { text-align: center; padding: 24px 16px; color: var(--text-light); font-size: 13px; }
+    .list-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .num { background: var(--primary); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .del-btn { margin-left: auto; background: #FEE2E2; border: none; color: var(--danger); width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; flex-shrink: 0; }
+    .row2 { display: grid; grid-template-columns: 88px 1fr; gap: 8px; }
+    .add-btn { width: 100%; padding: 14px; background: #EEF2FF; border: 2px dashed #93C5FD; border-radius: 10px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-family: inherit; }
+    .add-btn:active { background: #DBEAFE; }
+    .empty { text-align: center; padding: 28px 16px; color: var(--text-light); font-size: 13px; }
 
     /* GO STATUS */
     .go-grid { display: grid; gap: 8px; }
-    .go-row { display: flex; gap: 8px; align-items: center; }
-    .go-row select { width: 120px; flex-shrink: 0; }
-    .done-badge { flex: 1; padding: 12px 14px; background: #DCFCE7; border-radius: 10px; color: #15803D; font-weight: 700; font-size: 14px; text-align: center; border: 1.5px solid #BBF7D0; }
+    .go-row { display: flex; gap: 8px; align-items: stretch; }
+    .go-row select { width: 118px; flex-shrink: 0; font-size: 13px; }
+    .go-row input { flex: 1; }
+    .done-badge { flex: 1; padding: 12px 14px; background: #DCFCE7; border-radius: 10px; color: #15803D; font-weight: 700; font-size: 14px; text-align: center; border: 1.5px solid #86EFAC; }
 
     /* BOTTOM BAR */
     .bar { position: fixed; bottom: 0; left: 0; right: 0; height: var(--bar-h); background: white; border-top: 1px solid var(--border); display: flex; align-items: center; padding: 10px 16px; gap: 10px; z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,.06); }
-    .btn-prev { flex: 1; padding: 14px; background: #EEF2FF; border: none; border-radius: 12px; color: var(--primary); font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
-    .btn-tg { flex: 2; padding: 14px; background: linear-gradient(135deg, #0088CC, #229ED9); border: none; border-radius: 12px; color: white; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
+    .btn-prev { flex: 1; padding: 14px; background: #EEF2FF; border: none; border-radius: 12px; color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .btn-tg { flex: 2; padding: 14px; background: linear-gradient(135deg, #0088CC, #229ED9); border: none; border-radius: 12px; color: white; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
+    .btn-prev:active { background: #DBEAFE; }
+    .btn-tg:active { opacity: .9; }
 
     /* MODAL */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: none; align-items: flex-end; }
@@ -100,83 +107,85 @@
     .sheet { background: white; border-radius: 20px 20px 0 0; width: 100%; max-height: 92vh; display: flex; flex-direction: column; }
     .modal-hdr { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
     .modal-title { font-size: 16px; font-weight: 700; }
-    .modal-close { background: #F3F4F6; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .modal-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
-    .preview-text { font-family: 'Courier New', monospace; font-size: 13px; white-space: pre-wrap; line-height: 1.7; background: #1A1A2E; color: #E2E8F0; padding: 16px; border-radius: 12px; }
+    .modal-close { background: #F3F4F6; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text); }
+    .modal-body { flex: 1; overflow-y: auto; padding: 16px 20px; -webkit-overflow-scrolling: touch; }
+    .preview-text { font-family: 'Courier New', monospace; font-size: 13px; white-space: pre-wrap; line-height: 1.75; background: #1A1A2E; color: #E2E8F0; padding: 16px; border-radius: 12px; }
     .modal-foot { padding: 12px 20px 28px; display: flex; gap: 10px; }
-    .btn-copy { flex: 1; padding: 14px; background: #F3F4F6; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn-copy { flex: 1; padding: 14px; background: #F3F4F6; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--text); }
     .btn-send { flex: 2; padding: 14px; background: linear-gradient(135deg, #0088CC, #229ED9); border: none; border-radius: 12px; color: white; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+    .btn-copy:active { background: #E5E7EB; }
+    .btn-send:active { opacity: .9; }
 
     /* HISTORY */
     .hist-item { background: #F8F9FF; border-radius: 10px; padding: 14px; margin-bottom: 10px; border: 1.5px solid var(--border); }
     .hist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
     .hist-date { font-weight: 700; font-size: 15px; color: var(--primary); }
-    .hist-meta { font-size: 12px; color: var(--text-light); }
-    .hist-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .hist-meta { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .hist-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .btn-sm { padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; }
     .btn-load { background: #EEF2FF; color: var(--primary); }
     .btn-share-sm { background: #E0F2FE; color: #0369A1; }
     .btn-del-sm { background: #FEE2E2; color: var(--danger); }
 
     /* TOAST */
-    .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-10px); background: #1A1A2E; color: white; padding: 10px 20px; border-radius: 100px; font-size: 14px; font-weight: 500; z-index: 300; opacity: 0; transition: all .3s; white-space: nowrap; pointer-events: none; }
+    .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-12px); background: #1A1A2E; color: white; padding: 10px 20px; border-radius: 100px; font-size: 14px; font-weight: 500; z-index: 400; opacity: 0; transition: all .25s; white-space: nowrap; pointer-events: none; max-width: 90vw; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Save indicator */
-    .save-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); margin-left: 8px; display: inline-block; transition: background .3s; }
-    .save-dot.saved { background: #4ADE80; }
+    /* RESET BUTTON */
+    .btn-reset { background: rgba(255,255,255,.15); border: none; color: rgba(255,255,255,.8); padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: inherit; margin-top: 8px; }
   </style>
 </head>
 <body>
 
 <header class="hdr">
-  <div style="display:flex;align-items:center;gap:8px">
-    <div>
-      <div class="hdr-title">⚙️ Generator OPR <span class="save-dot" id="saveDot"></span></div>
-      <div class="hdr-date" id="hdrDate">—</div>
-    </div>
+  <div>
+    <div class="hdr-title">⚙️ Generator OPR <span class="dot" id="saveDot"></span></div>
+    <div class="hdr-date" id="hdrDate">—</div>
   </div>
   <button class="hdr-btn" onclick="openHistory()">📋 Riwayat</button>
 </header>
 
-<nav class="tabs" id="tabs">
-  <button class="tab on" onclick="go('lokasi',this)"><i>📍</i>Lokasi</button>
-  <button class="tab" onclick="go('grooming',this)"><i>👔</i>Grooming</button>
-  <button class="tab" onclick="go('error',this)"><i>⚠️</i>Sis.Error</button>
-  <button class="tab" onclick="go('visit',this)"><i>🔍</i>Visit</button>
-  <button class="tab" onclick="go('golist',this)"><i>🚀</i>Lokasi GO</button>
-  <button class="tab" onclick="go('catatan',this)"><i>📋</i>Catatan</button>
+<nav class="tabs">
+  <button class="tab on" onclick="switchTab('lokasi',this)"><i>📍</i>Lokasi</button>
+  <button class="tab" onclick="switchTab('grooming',this)"><i>👔</i>Grooming</button>
+  <button class="tab" onclick="switchTab('error',this)"><i>⚠️</i>Sis.Error</button>
+  <button class="tab" onclick="switchTab('visit',this)"><i>🔍</i>Visit</button>
+  <button class="tab" onclick="switchTab('golist',this)"><i>🚀</i>Lokasi GO</button>
+  <button class="tab" onclick="switchTab('catatan',this)"><i>📋</i>Catatan</button>
 </nav>
 
 <main class="content" id="content">
 
-  <!-- LOKASI -->
+  <!-- TAB: LOKASI -->
   <div class="panel on" id="p-lokasi">
     <div class="date-card">
       <label>📅 Tanggal Laporan</label>
-      <input type="date" id="rDate" onchange="dateChange()">
+      <input type="date" id="rDate" onchange="onDateChange()">
       <div class="date-big" id="dateBig">—</div>
     </div>
+
     <div class="total-box">
       <label>🏢 Total Lokasi Aktif</label>
-      <input type="number" id="totalAktif" placeholder="0" min="0" oninput="onArea()" onchange="save()">
+      <div class="total-num" id="totalNum">0</div>
+      <div class="total-hint">Otomatis terjumlah dari area</div>
     </div>
+
     <div class="card">
       <div class="card-title">📍 Distribusi Per Area</div>
       <div class="area-grid">
-        <div class="area-box"><label>SulSelRabar</label><input type="number" id="a1" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>SulutGo</label><input type="number" id="a2" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>Jabodetabek</label><input type="number" id="a3" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>JatimTeng</label><input type="number" id="a4" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>BaliNusra</label><input type="number" id="a5" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>Kalimantan</label><input type="number" id="a6" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>Sumatera 1</label><input type="number" id="a7" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
-        <div class="area-box"><label>Papua</label><input type="number" id="a8" placeholder="0" min="0" oninput="onArea()" onchange="save()"></div>
+        <div class="area-box"><label>SulSelRabar</label><input type="number" id="a1" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>SulutGo</label><input type="number" id="a2" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>Jabodetabek</label><input type="number" id="a3" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>JatimTeng</label><input type="number" id="a4" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>BaliNusra</label><input type="number" id="a5" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>Kalimantan</label><input type="number" id="a6" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>Sumatera 1</label><input type="number" id="a7" placeholder="0" min="0" oninput="onArea()"></div>
+        <div class="area-box"><label>Papua</label><input type="number" id="a8" placeholder="0" min="0" oninput="onArea()"></div>
       </div>
     </div>
   </div>
 
-  <!-- GROOMING -->
+  <!-- TAB: GROOMING -->
   <div class="panel" id="p-grooming">
     <div class="card">
       <div class="card-title">👔 Grooming</div>
@@ -185,7 +194,7 @@
     </div>
   </div>
 
-  <!-- SISTEM ERROR -->
+  <!-- TAB: SISTEM ERROR -->
   <div class="panel" id="p-error">
     <div class="card">
       <div class="card-title">⚠️ Sistem Error</div>
@@ -194,7 +203,7 @@
     </div>
   </div>
 
-  <!-- VISIT -->
+  <!-- TAB: VISIT RUTIN -->
   <div class="panel" id="p-visit">
     <div class="card">
       <div class="card-title">🔍 Visit Rutin</div>
@@ -203,7 +212,7 @@
     </div>
   </div>
 
-  <!-- LOKASI GO -->
+  <!-- TAB: LOKASI GO -->
   <div class="panel" id="p-golist">
     <div class="card">
       <div class="card-title">🚀 Lokasi GO</div>
@@ -212,31 +221,34 @@
     </div>
   </div>
 
-  <!-- CATATAN -->
+  <!-- TAB: CATATAN -->
   <div class="panel" id="p-catatan">
     <div class="card">
       <div class="card-title">⚡ Kejadian</div>
-      <textarea id="kejadian" placeholder="Tulis kejadian penting... (baris baru = item baru)" rows="5" oninput="schedule()"></textarea>
+      <textarea id="kejadian" placeholder="Tulis kejadian penting...&#10;(tiap baris = 1 item dengan tanda - di laporan)" rows="5" oninput="schedule()"></textarea>
     </div>
     <div class="card">
       <div class="card-title">📝 Catatan</div>
-      <textarea id="catatan" placeholder="Tulis catatan... (baris baru = item baru)" rows="5" oninput="schedule()"></textarea>
+      <textarea id="catatan" placeholder="Tulis catatan...&#10;(tiap baris = 1 item dengan tanda - di laporan)" rows="5" oninput="schedule()"></textarea>
     </div>
     <div style="height:8px"></div>
   </div>
 
 </main>
 
+<!-- BOTTOM BAR -->
 <div class="bar">
-  <button class="btn-prev" onclick="preview()">👁 Preview</button>
-  <button class="btn-tg" onclick="preview()">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm5.56 8.25-1.97 9.28c-.14.66-.54.82-1.08.51l-3-2.21-1.45 1.39c-.16.16-.3.3-.6.3l.21-3.05 5.56-5.02c.24-.21-.05-.33-.37-.12L8.48 14.23l-2.95-.92c-.64-.2-.65-.64.14-.95l11.53-4.45c.53-.19 1 .13.36.34z"/></svg>
+  <button class="btn-prev" onclick="showPreview()">👁 Preview</button>
+  <button class="btn-tg" onclick="showPreview()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+      <path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm5.56 8.25-1.97 9.28c-.14.66-.54.82-1.08.51l-3-2.21-1.45 1.39c-.16.16-.3.3-.6.3l.21-3.05 5.56-5.02c.24-.21-.05-.33-.37-.12L8.48 14.23l-2.95-.92c-.64-.2-.65-.64.14-.95l11.53-4.45c.53-.19 1 .13.36.34z"/>
+    </svg>
     Kirim ke Telegram
   </button>
 </div>
 
-<!-- Preview Modal -->
-<div class="overlay" id="modPreview">
+<!-- MODAL: PREVIEW -->
+<div class="overlay" id="modPreview" onclick="overlayClick(event,'modPreview')">
   <div class="sheet">
     <div class="modal-hdr">
       <span class="modal-title">📋 Preview Laporan</span>
@@ -248,15 +260,17 @@
     <div class="modal-foot">
       <button class="btn-copy" onclick="copyText()">📋 Salin Teks</button>
       <button class="btn-send" onclick="sendTG()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm5.56 8.25-1.97 9.28c-.14.66-.54.82-1.08.51l-3-2.21-1.45 1.39c-.16.16-.3.3-.6.3l.21-3.05 5.56-5.02c.24-.21-.05-.33-.37-.12L8.48 14.23l-2.95-.92c-.64-.2-.65-.64.14-.95l11.53-4.45c.53-.19 1 .13.36.34z"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
+          <path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm5.56 8.25-1.97 9.28c-.14.66-.54.82-1.08.51l-3-2.21-1.45 1.39c-.16.16-.3.3-.6.3l.21-3.05 5.56-5.02c.24-.21-.05-.33-.37-.12L8.48 14.23l-2.95-.92c-.64-.2-.65-.64.14-.95l11.53-4.45c.53-.19 1 .13.36.34z"/>
+        </svg>
         Kirim Telegram
       </button>
     </div>
   </div>
 </div>
 
-<!-- History Modal -->
-<div class="overlay" id="modHistory">
+<!-- MODAL: HISTORY -->
+<div class="overlay" id="modHistory" onclick="overlayClick(event,'modHistory')">
   <div class="sheet">
     <div class="modal-hdr">
       <span class="modal-title">📋 Riwayat Laporan</span>
@@ -271,172 +285,270 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ─── DB ───────────────────────────────────────────────
-const db = new Localbase('opr-db')
-db.config.debug = false
+// ═══════════════════════════════════════════
+// DATABASE — Localbase dengan fallback localStorage
+// ═══════════════════════════════════════════
+let db = null
+function initDB() {
+  try {
+    if (typeof Localbase === 'undefined') return
+    db = new Localbase('opr-db')
+    db.config.debug = false
+  } catch (e) {
+    db = null
+  }
+}
 
-// ─── MONTHS ───────────────────────────────────────────
+async function dbSet(col, docId, data) {
+  try {
+    if (db) await db.collection(col).doc(docId).set(data)
+  } catch {}
+  localStorage.setItem('opr_' + col + '_' + docId, JSON.stringify(data))
+}
+
+async function dbGet(col, docId) {
+  try {
+    if (db) {
+      const r = await db.collection(col).doc(docId).get()
+      if (r) return r
+    }
+  } catch {}
+  const raw = localStorage.getItem('opr_' + col + '_' + docId)
+  return raw ? JSON.parse(raw) : null
+}
+
+async function dbAdd(col, data) {
+  try {
+    if (db) await db.collection(col).doc(data.id).set(data)
+  } catch {}
+  const key = 'opr_' + col + '_list'
+  const list = JSON.parse(localStorage.getItem(key) || '[]')
+  const idx = list.findIndex(x => x.id === data.id)
+  if (idx >= 0) list[idx] = data; else list.unshift(data)
+  localStorage.setItem(key, JSON.stringify(list.slice(0, 60)))
+}
+
+async function dbGetAll(col) {
+  try {
+    if (db) {
+      const r = await db.collection(col).get()
+      if (r && r.length) return r
+    }
+  } catch {}
+  return JSON.parse(localStorage.getItem('opr_' + col + '_list') || '[]')
+}
+
+async function dbDelete(col, docId) {
+  try {
+    if (db) await db.collection(col).doc(docId).delete()
+  } catch {}
+  const key = 'opr_' + col + '_list'
+  const list = JSON.parse(localStorage.getItem(key) || '[]')
+  localStorage.setItem(key, JSON.stringify(list.filter(x => x.id !== docId)))
+  localStorage.removeItem('opr_' + col + '_' + docId)
+}
+
+// ═══════════════════════════════════════════
+// BULAN
+// ═══════════════════════════════════════════
 const MS = ['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGU','SEP','OKT','NOV','DES']
 const ML = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
 
 function fmtDate(d) {
   if (!d) return '—'
   const dt = new Date(d + 'T00:00:00')
-  return `${String(dt.getDate()).padStart(2,'0')} ${MS[dt.getMonth()]} ${dt.getFullYear()}`
+  return String(dt.getDate()).padStart(2,'0') + ' ' + MS[dt.getMonth()] + ' ' + dt.getFullYear()
 }
 function fmtDateFull(d) {
-  if (!d) return '—'
+  if (!d) return 'Done'
   const dt = new Date(d + 'T00:00:00')
-  return `${String(dt.getDate()).padStart(2,'0')} ${ML[dt.getMonth()]} ${dt.getFullYear()}`
+  return String(dt.getDate()).padStart(2,'0') + ' ' + ML[dt.getMonth()] + ' ' + dt.getFullYear()
 }
 function fmtMonth(m) {
-  if (!m) return '—'
-  const [y, mo] = m.split('-')
-  return `${ML[parseInt(mo)-1]} ${y}`
+  if (!m) return 'Done'
+  const parts = m.split('-')
+  return ML[parseInt(parts[1]) - 1] + ' ' + parts[0]
 }
-function today() { return new Date().toISOString().split('T')[0] }
+function todayStr() { return new Date().toISOString().split('T')[0] }
 
-// ─── STATE ────────────────────────────────────────────
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
 let S = {
-  date: today(),
-  total: '', a1:'0',a2:'0',a3:'0',a4:'0',a5:'0',a6:'0',a7:'0',a8:'0',
+  date: todayStr(),
+  total: 0,
+  a1:0, a2:0, a3:0, a4:0, a5:0, a6:0, a7:0, a8:0,
   groom: [], err: [], visit: [], go: [],
   kejadian: '', catatan: ''
 }
-let saveTimer = null
+let _saveTimer = null
+let _loading = false
 
-// ─── TABS ─────────────────────────────────────────────
-function go(tab, btn) {
+// ═══════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════
+function switchTab(name, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'))
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'))
-  document.getElementById('p-' + tab).classList.add('on')
+  document.getElementById('p-' + name).classList.add('on')
   btn.classList.add('on')
   document.getElementById('content').scrollTop = 0
 }
 
-// ─── DATE ─────────────────────────────────────────────
-function dateChange() {
-  const v = document.getElementById('rDate').value
-  S.date = v
-  const d = fmtDate(v)
-  document.getElementById('dateBig').textContent = d
-  document.getElementById('hdrDate').textContent = d
-  schedule()
+// ═══════════════════════════════════════════
+// DATE
+// ═══════════════════════════════════════════
+function onDateChange() {
+  S.date = document.getElementById('rDate').value || todayStr()
+  const label = fmtDate(S.date)
+  document.getElementById('dateBig').textContent = label
+  document.getElementById('hdrDate').textContent = label
+  if (!_loading) schedule()
 }
 
-// ─── AREAS ────────────────────────────────────────────
+// ═══════════════════════════════════════════
+// AREA / TOTAL
+// ═══════════════════════════════════════════
 function onArea() {
   const ids = ['a1','a2','a3','a4','a5','a6','a7','a8']
-  const sum = ids.reduce((acc, id) => acc + (parseInt(document.getElementById(id).value)||0), 0)
-  document.getElementById('totalAktif').value = sum
+  let sum = 0
+  ids.forEach(id => {
+    const v = parseInt(document.getElementById(id).value) || 0
+    S[id] = v
+    sum += v
+  })
   S.total = sum
-  ids.forEach(id => { S[id] = document.getElementById(id).value || '0' })
+  document.getElementById('totalNum').textContent = sum
   schedule()
 }
 
-// ─── LIST ITEMS ───────────────────────────────────────
+// ═══════════════════════════════════════════
+// DYNAMIC LIST ITEMS
+// ═══════════════════════════════════════════
 function addItem(type) {
   const id = Date.now()
-  if (type === 'groom' || type === 'err') S[type].push({id, kode:'', desc:''})
-  else if (type === 'visit') S[type].push({id, kode:'', pic:''})
-  else if (type === 'go') S[type].push({id, nama:'', stype:'done', sval:''})
-  render(type)
+  if (type === 'groom' || type === 'err') S[type].push({ id, kode: '', desc: '' })
+  else if (type === 'visit') S[type].push({ id, kode: '', pic: '' })
+  else if (type === 'go') S[type].push({ id, nama: '', stype: 'done', sval: '' })
+  renderList(type)
   schedule()
   setTimeout(() => {
-    const lst = document.getElementById(type+'List')
-    if (!lst) return
-    const items = lst.querySelectorAll('.list-item')
-    const last = items[items.length-1]
-    if (last) { const inp = last.querySelector('input'); if (inp) inp.focus() }
+    const listEl = { groom:'groomList', err:'errList', visit:'visitList', go:'goList' }[type]
+    const el = document.getElementById(listEl)
+    if (!el) return
+    const items = el.querySelectorAll('.list-item')
+    const last = items[items.length - 1]
+    if (last) {
+      const inp = last.querySelector('input[type=text]')
+      if (inp) inp.focus()
+    }
   }, 60)
 }
 
-function rmItem(type, id) {
+function removeItem(type, id) {
   S[type] = S[type].filter(x => x.id !== id)
-  render(type)
+  renderList(type)
   schedule()
 }
 
-function upd(type, id, field, val) {
+function updItem(type, id, field, val) {
   const it = S[type].find(x => x.id === id)
-  if (it) it[field] = val
-  if (type === 'go' && field === 'stype') render(type)
+  if (!it) return
+  it[field] = val
+  if (type === 'go' && field === 'stype') renderList('go')
   schedule()
 }
 
-function render(type) {
-  const map = { groom: 'groomList', err: 'errList', visit: 'visitList', go: 'goList' }
-  const el = document.getElementById(map[type])
+function renderList(type) {
+  const listIds = { groom: 'groomList', err: 'errList', visit: 'visitList', go: 'goList' }
+  const el = document.getElementById(listIds[type])
   if (!el) return
   const items = S[type]
-  if (!items.length) { el.innerHTML = '<div class="empty">Belum ada data. Tekan ＋ untuk menambah.</div>'; return }
-  el.innerHTML = items.map((it, i) => {
-    if (type === 'groom' || type === 'err') return `
-      <div class="list-item">
-        <div class="list-head">
-          <div class="num">${i+1}</div>
-          <button class="del-btn" onclick="rmItem('${type}',${it.id})">🗑</button>
-        </div>
-        <div class="row2">
-          <input type="text" placeholder="KODE" value="${esc(it.kode)}"
-            oninput="upd('${type}',${it.id},'kode',this.value)"
-            style="text-transform:uppercase;font-weight:700;text-align:center">
-          <input type="text" placeholder="Deskripsi..." value="${esc(it.desc)}"
-            oninput="upd('${type}',${it.id},'desc',this.value)">
-        </div>
-      </div>`
-    if (type === 'visit') return `
-      <div class="list-item">
-        <div class="list-head">
-          <div class="num">${i+1}</div>
-          <button class="del-btn" onclick="rmItem('visit',${it.id})">🗑</button>
-        </div>
-        <div class="row2">
-          <input type="text" placeholder="KODE" value="${esc(it.kode)}"
-            oninput="upd('visit',${it.id},'kode',this.value)"
-            style="text-transform:uppercase;font-weight:700;text-align:center">
-          <input type="text" placeholder="Nama PIC..." value="${esc(it.pic)}"
-            oninput="upd('visit',${it.id},'pic',this.value)">
-        </div>
-      </div>`
-    if (type === 'go') {
-      const st = it.stype || 'done'
-      let statusEl
-      if (st === 'date') statusEl = `<input type="date" value="${it.sval||''}" onchange="upd('go',${it.id},'sval',this.value)" style="flex:1">`
-      else if (st === 'month') statusEl = `<input type="month" value="${it.sval||''}" onchange="upd('go',${it.id},'sval',this.value)" style="flex:1">`
-      else statusEl = `<div class="done-badge">✓ DONE</div>`
-      return `
-        <div class="list-item">
-          <div class="list-head">
-            <div class="num">${i+1}</div>
-            <button class="del-btn" onclick="rmItem('go',${it.id})">🗑</button>
-          </div>
-          <div class="go-grid">
-            <input type="text" placeholder="Nama Lokasi GO..." value="${esc(it.nama)}"
-              oninput="upd('go',${it.id},'nama',this.value)">
-            <div class="go-row">
-              <select onchange="upd('go',${it.id},'stype',this.value)">
-                <option value="done" ${st==='done'?'selected':''}>✓ Done</option>
-                <option value="date" ${st==='date'?'selected':''}>📅 Tanggal</option>
-                <option value="month" ${st==='month'?'selected':''}>📆 Bulan</option>
-              </select>
-              ${statusEl}
-            </div>
-          </div>
-        </div>`
-    }
-  }).join('')
+  if (!items || !items.length) {
+    el.innerHTML = '<div class="empty">Belum ada data. Tekan ＋ untuk menambah.</div>'
+    return
+  }
+  el.innerHTML = items.map((it, i) => buildItemHTML(type, it, i + 1)).join('')
 }
 
-function esc(s) { return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;') }
+function buildItemHTML(type, it, num) {
+  const delBtn = `<button class="del-btn" onclick="removeItem('${type}',${it.id})">🗑</button>`
 
-// ─── FORMAT REPORT ────────────────────────────────────
+  if (type === 'groom' || type === 'err') {
+    return `<div class="list-item">
+      <div class="list-head"><div class="num">${num}</div>${delBtn}</div>
+      <div class="row2">
+        <input type="text" placeholder="KODE" value="${esc(it.kode)}"
+          oninput="updItem('${type}',${it.id},'kode',this.value)"
+          style="text-transform:uppercase;font-weight:700;text-align:center;letter-spacing:1px">
+        <input type="text" placeholder="Deskripsi..." value="${esc(it.desc)}"
+          oninput="updItem('${type}',${it.id},'desc',this.value)">
+      </div>
+    </div>`
+  }
+
+  if (type === 'visit') {
+    return `<div class="list-item">
+      <div class="list-head"><div class="num">${num}</div>${delBtn}</div>
+      <div class="row2">
+        <input type="text" placeholder="KODE" value="${esc(it.kode)}"
+          oninput="updItem('visit',${it.id},'kode',this.value)"
+          style="text-transform:uppercase;font-weight:700;text-align:center;letter-spacing:1px">
+        <input type="text" placeholder="Nama PIC..." value="${esc(it.pic)}"
+          oninput="updItem('visit',${it.id},'pic',this.value)">
+      </div>
+    </div>`
+  }
+
+  if (type === 'go') {
+    const st = it.stype || 'done'
+    let statusEl = `<div class="done-badge">✓ DONE</div>`
+    if (st === 'date') {
+      statusEl = `<input type="date" value="${it.sval || ''}"
+        onchange="updItem('go',${it.id},'sval',this.value)">`
+    } else if (st === 'month') {
+      statusEl = `<input type="month" value="${it.sval || ''}"
+        onchange="updItem('go',${it.id},'sval',this.value)">`
+    }
+    return `<div class="list-item">
+      <div class="list-head"><div class="num">${num}</div>${delBtn}</div>
+      <div class="go-grid">
+        <input type="text" placeholder="Nama Lokasi GO..." value="${esc(it.nama)}"
+          oninput="updItem('go',${it.id},'nama',this.value)">
+        <div class="go-row">
+          <select onchange="updItem('go',${it.id},'stype',this.value)">
+            <option value="done" ${st==='done'?'selected':''}>✓ Done</option>
+            <option value="date" ${st==='date'?'selected':''}>📅 Tanggal</option>
+            <option value="month" ${st==='month'?'selected':''}>📆 Bulan</option>
+          </select>
+          ${statusEl}
+        </div>
+      </div>
+    </div>`
+  }
+
+  return ''
+}
+
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+}
+
+// ═══════════════════════════════════════════
+// FORMAT LAPORAN
+// ═══════════════════════════════════════════
+function syncFromUI() {
+  S.kejadian = document.getElementById('kejadian').value
+  S.catatan = document.getElementById('catatan').value
+}
+
 function formatReport() {
+  syncFromUI()
   const d = fmtDate(S.date)
-  const n = (v) => v || '0'
+  const n = v => (parseInt(v) || 0).toString()
   let r = `LAPORAN OPR — ${d}\n\n`
   r += `LOKASI\n`
-  r += `Total Aktif : ${S.total || '0'}\n`
+  r += `Total Aktif : ${n(S.total)}\n`
   r += `SulSelRabar : ${n(S.a1)}\n`
   r += `SulutGo     : ${n(S.a2)}\n`
   r += `Jabodetabek : ${n(S.a3)}\n`
@@ -447,49 +559,43 @@ function formatReport() {
   r += `Papua       : ${n(S.a8)}\n`
 
   r += `\nGROOMING\n`
-  if (!S.groom.length) r += `-\n`
-  else S.groom.forEach(it => r += `- ${(it.kode||'???').toUpperCase()}, ${it.desc||'...'}\n`)
+  if (!S.groom.length) { r += `-\n` }
+  else S.groom.forEach(it => { r += `- ${(it.kode || '???').toUpperCase()}, ${it.desc || '...'}\n` })
 
   r += `\nSISTEM ERROR\n`
-  if (!S.err.length) r += `-\n`
-  else S.err.forEach(it => r += `- ${(it.kode||'???').toUpperCase()}, ${it.desc||'...'}\n`)
+  if (!S.err.length) { r += `-\n` }
+  else S.err.forEach(it => { r += `- ${(it.kode || '???').toUpperCase()}, ${it.desc || '...'}\n` })
 
   r += `\nVISIT RUTIN\n`
-  if (!S.visit.length) r += `-\n`
-  else S.visit.forEach(it => r += `- Visit ${(it.kode||'???').toUpperCase()} - ${it.pic||'...'}\n`)
+  if (!S.visit.length) { r += `-\n` }
+  else S.visit.forEach(it => { r += `- Visit ${(it.kode || '???').toUpperCase()} - ${it.pic || '...'}\n` })
 
   r += `\nLOKASI GO\n`
-  if (!S.go.length) r += `-\n`
+  if (!S.go.length) { r += `-\n` }
   else S.go.forEach(it => {
     let st = 'Done'
     if (it.stype === 'date' && it.sval) st = fmtDateFull(it.sval)
     else if (it.stype === 'month' && it.sval) st = fmtMonth(it.sval)
-    r += `- ${it.nama||'...'} (${st})\n`
+    r += `- ${it.nama || '...'} (${st})\n`
   })
 
   r += `\nKEJADIAN\n`
-  const kej = (S.kejadian||'').trim()
-  if (!kej) r += `-\n`
-  else kej.split('\n').filter(l=>l.trim()).forEach(l => r += `- ${l.trim()}\n`)
+  const kej = (S.kejadian || '').trim()
+  if (!kej) { r += `-\n` }
+  else kej.split('\n').filter(l => l.trim()).forEach(l => { r += `- ${l.trim()}\n` })
 
   r += `\nCATATAN\n`
-  const cat = (S.catatan||'').trim()
-  if (!cat) r += `-\n`
-  else cat.split('\n').filter(l=>l.trim()).forEach(l => r += `- ${l.trim()}\n`)
+  const cat = (S.catatan || '').trim()
+  if (!cat) { r += `-\n` }
+  else cat.split('\n').filter(l => l.trim()).forEach(l => { r += `- ${l.trim()}\n` })
 
   return r.trim()
 }
 
-// ─── PREVIEW & SEND ───────────────────────────────────
-function syncUI() {
-  S.total = document.getElementById('totalAktif').value
-  ;['a1','a2','a3','a4','a5','a6','a7','a8'].forEach(id => S[id] = document.getElementById(id).value||'0')
-  S.kejadian = document.getElementById('kejadian').value
-  S.catatan = document.getElementById('catatan').value
-}
-
-function preview() {
-  syncUI()
+// ═══════════════════════════════════════════
+// PREVIEW & TELEGRAM
+// ═══════════════════════════════════════════
+function showPreview() {
   document.getElementById('previewTxt').textContent = formatReport()
   document.getElementById('modPreview').classList.add('show')
 }
@@ -498,153 +604,196 @@ async function copyText() {
   const txt = formatReport()
   try {
     await navigator.clipboard.writeText(txt)
+    toast('✅ Teks berhasil disalin!')
   } catch {
-    const ta = document.createElement('textarea')
-    ta.value = txt; document.body.appendChild(ta); ta.select()
-    document.execCommand('copy'); document.body.removeChild(ta)
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = txt
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'
+      document.body.appendChild(ta)
+      ta.focus(); ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+      toast('✅ Teks berhasil disalin!')
+    } catch {
+      toast('⚠️ Gagal salin, coba manual')
+    }
   }
-  toast('✅ Teks berhasil disalin!')
 }
 
 async function sendTG() {
-  syncUI()
-  await saveHistory()
   const txt = formatReport()
-  window.open('tg://msg?text=' + encodeURIComponent(txt), '_blank')
+  await saveToHistory()
+  const encoded = encodeURIComponent(txt)
+  window.open('tg://msg?text=' + encoded, '_blank')
+  setTimeout(() => {
+    if (document.hasFocus()) window.open('https://t.me/share/url?text=' + encoded, '_blank')
+  }, 1500)
   closeModal('modPreview')
   toast('📤 Membuka Telegram...')
 }
 
-// ─── DATABASE ─────────────────────────────────────────
+// ═══════════════════════════════════════════
+// AUTO SAVE (LOCALBASE / LOCALSTORAGE)
+// ═══════════════════════════════════════════
 function schedule() {
-  clearTimeout(saveTimer)
-  document.getElementById('saveDot').classList.remove('saved')
-  saveTimer = setTimeout(saveDraft, 1000)
+  if (_loading) return
+  clearTimeout(_saveTimer)
+  document.getElementById('saveDot').classList.remove('ok')
+  _saveTimer = setTimeout(saveDraft, 1200)
 }
 
 async function saveDraft() {
-  syncUI()
-  try {
-    await db.collection('drafts').doc('current').set({...S})
-  } catch {
-    localStorage.setItem('opr_draft', JSON.stringify(S))
-  }
-  document.getElementById('saveDot').classList.add('saved')
+  syncFromUI()
+  await dbSet('drafts', 'current', { ...S })
+  document.getElementById('saveDot').classList.add('ok')
 }
 
 async function loadDraft() {
+  _loading = true
   try {
-    const d = await db.collection('drafts').doc('current').get()
-    if (d) { applyState(d); return }
+    const d = await dbGet('drafts', 'current')
+    if (d) applyState(d)
   } catch {}
-  const raw = localStorage.getItem('opr_draft')
-  if (raw) try { applyState(JSON.parse(raw)) } catch {}
+  _loading = false
+  document.getElementById('saveDot').classList.add('ok')
 }
 
-async function saveHistory() {
-  syncUI()
-  const entry = {...S, id: Date.now().toString(), savedAt: new Date().toISOString()}
-  try {
-    await db.collection('reports').doc(entry.id).set(entry)
-  } catch {
-    const h = JSON.parse(localStorage.getItem('opr_hist')||'[]')
-    h.unshift(entry)
-    localStorage.setItem('opr_hist', JSON.stringify(h.slice(0,50)))
-  }
+async function saveToHistory() {
+  syncFromUI()
+  const entry = { ...S, id: Date.now().toString(), savedAt: new Date().toISOString() }
+  await dbAdd('reports', entry)
 }
 
 async function getHistory() {
-  try {
-    const r = await db.collection('reports').get()
-    return (r||[]).sort((a,b) => new Date(b.savedAt)-new Date(a.savedAt))
-  } catch {
-    return JSON.parse(localStorage.getItem('opr_hist')||'[]')
-  }
+  const list = await dbGetAll('reports')
+  return (list || []).sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt))
 }
 
+// ═══════════════════════════════════════════
+// APPLY STATE TO UI
+// ═══════════════════════════════════════════
 function applyState(d) {
-  S = {...S, ...d}
-  document.getElementById('rDate').value = S.date || today()
-  dateChange()
-  document.getElementById('totalAktif').value = S.total || ''
-  ;['a1','a2','a3','a4','a5','a6','a7','a8'].forEach(id => document.getElementById(id).value = S[id]||'0')
+  S = { ...S, ...d }
+  // Pastikan array selalu array
+  ;['groom','err','visit','go'].forEach(k => { if (!Array.isArray(S[k])) S[k] = [] })
+
+  const dateEl = document.getElementById('rDate')
+  dateEl.value = S.date || todayStr()
+  const label = fmtDate(S.date)
+  document.getElementById('dateBig').textContent = label
+  document.getElementById('hdrDate').textContent = label
+
+  const total = parseInt(S.total) || 0
+  document.getElementById('totalNum').textContent = total
+  ;['a1','a2','a3','a4','a5','a6','a7','a8'].forEach(id => {
+    document.getElementById(id).value = parseInt(S[id]) || 0
+  })
+
   document.getElementById('kejadian').value = S.kejadian || ''
   document.getElementById('catatan').value = S.catatan || ''
-  ;['groom','err','visit','go'].forEach(t => render(t))
+
+  ;['groom','err','visit','go'].forEach(t => renderList(t))
 }
 
-// ─── HISTORY ──────────────────────────────────────────
+// ═══════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
 async function openHistory() {
   const recs = await getHistory()
   const body = document.getElementById('histBody')
-  if (!recs.length) { body.innerHTML = '<div class="empty">Belum ada riwayat laporan tersimpan</div>' }
-  else body.innerHTML = recs.map(r => `
-    <div class="hist-item">
-      <div class="hist-head">
-        <div class="hist-date">${fmtDate(r.date)}</div>
-        <div class="hist-meta">Total: ${r.total||0} lokasi</div>
-      </div>
-      <div class="hist-meta">${new Date(r.savedAt).toLocaleString('id-ID')}</div>
-      <div class="hist-actions">
-        <button class="btn-sm btn-load" onclick="loadHist('${r.id}')">📂 Muat</button>
-        <button class="btn-sm btn-share-sm" onclick="shareHist('${r.id}')">📤 Share</button>
-        <button class="btn-sm btn-del-sm" onclick="delHist('${r.id}')">🗑 Hapus</button>
-      </div>
-    </div>`).join('')
+  if (!recs.length) {
+    body.innerHTML = '<div class="empty">Belum ada riwayat laporan tersimpan.<br>Laporan tersimpan otomatis saat Anda menekan "Kirim Telegram".</div>'
+  } else {
+    body.innerHTML = recs.map(r => `
+      <div class="hist-item">
+        <div class="hist-head">
+          <div class="hist-date">${fmtDate(r.date)}</div>
+          <div class="hist-meta" style="font-weight:600">Total: ${r.total || 0} lokasi</div>
+        </div>
+        <div class="hist-meta">${new Date(r.savedAt).toLocaleString('id-ID')}</div>
+        <div class="hist-actions">
+          <button class="btn-sm btn-load" onclick="loadFromHistory('${r.id}')">📂 Muat</button>
+          <button class="btn-sm btn-share-sm" onclick="shareFromHistory('${r.id}')">📤 Share</button>
+          <button class="btn-sm btn-del-sm" onclick="deleteHistory('${r.id}')">🗑 Hapus</button>
+        </div>
+      </div>`).join('')
+  }
   document.getElementById('modHistory').classList.add('show')
 }
 
-async function loadHist(id) {
-  const recs = await getHistory()
-  const r = recs.find(x => x.id === id)
-  if (r) { applyState(r); closeModal('modHistory'); toast('✅ Laporan dimuat!') }
-}
-
-async function shareHist(id) {
+async function loadFromHistory(id) {
   const recs = await getHistory()
   const r = recs.find(x => x.id === id)
   if (!r) return
-  const prev = {...S}
+  _loading = true
   applyState(r)
+  _loading = false
+  closeModal('modHistory')
+  toast('✅ Laporan berhasil dimuat!')
+  await saveDraft()
+}
+
+async function shareFromHistory(id) {
+  const recs = await getHistory()
+  const r = recs.find(x => x.id === id)
+  if (!r) return
+  const snapshot = { ...S }
+  const snapshotArrays = {
+    groom: [...S.groom], err: [...S.err],
+    visit: [...S.visit], go: [...S.go]
+  }
+  _loading = true
+  applyState(r)
+  _loading = false
   const txt = formatReport()
-  window.open('tg://msg?text=' + encodeURIComponent(txt), '_blank')
-  applyState(prev)
+  _loading = true
+  applyState({ ...snapshot, ...snapshotArrays })
+  _loading = false
+  const encoded = encodeURIComponent(txt)
+  window.open('tg://msg?text=' + encoded, '_blank')
   closeModal('modHistory')
   toast('📤 Membuka Telegram...')
 }
 
-async function delHist(id) {
-  try { await db.collection('reports').doc(id).delete() }
-  catch {
-    const h = JSON.parse(localStorage.getItem('opr_hist')||'[]')
-    localStorage.setItem('opr_hist', JSON.stringify(h.filter(x=>x.id!==id)))
-  }
+async function deleteHistory(id) {
+  await dbDelete('reports', id)
   toast('🗑 Riwayat dihapus')
   await openHistory()
 }
 
-// ─── MODAL & TOAST ────────────────────────────────────
+// ═══════════════════════════════════════════
+// MODAL & TOAST
+// ═══════════════════════════════════════════
 function closeModal(id) { document.getElementById(id).classList.remove('show') }
+function overlayClick(e, id) { if (e.target === e.currentTarget) closeModal(id) }
+
+let _toastTimer = null
 function toast(msg) {
   const el = document.getElementById('toast')
-  el.textContent = msg; el.classList.add('show')
-  setTimeout(() => el.classList.remove('show'), 2500)
+  el.textContent = msg
+  el.classList.add('show')
+  clearTimeout(_toastTimer)
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 2800)
 }
 
-// ─── INIT ─────────────────────────────────────────────
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
 async function init() {
-  document.getElementById('rDate').value = today()
-  dateChange()
-  ;['groom','err','visit','go'].forEach(t => render(t))
+  initDB()
+
+  document.getElementById('rDate').value = todayStr()
+  onDateChange()
+  ;['groom','err','visit','go'].forEach(t => renderList(t))
+
   await loadDraft()
-  document.getElementById('saveDot').classList.add('saved')
-  document.querySelectorAll('.overlay').forEach(o => {
-    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show') })
-  })
-  document.addEventListener('input', schedule)
 }
 
 document.addEventListener('DOMContentLoaded', init)
 </script>
+
+<!-- Localbase dimuat setelah DOM siap -->
+<script src="https://unpkg.com/localbase/dist/localbase.js" onerror="console.warn('Localbase CDN gagal, pakai localStorage')"></script>
 </body>
 </html>
